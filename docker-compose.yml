@@ -1,0 +1,24 @@
+services:
+  bda-pipeline:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bda-spark-ml
+    volumes:
+      # Mount outputs to access results on host
+      - ./outputs:/app/outputs
+      - ./data:/app/data
+    environment:
+      - SPARK_DRIVER_MEMORY=2g
+      - SPARK_EXECUTOR_MEMORY=2g
+      - DASK_WORKERS=4
+    # Allocate resources for MacBook
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 2G
+    # Keep container running for interactive use
+    tty: true
+    stdin_open: true

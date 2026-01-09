@@ -1,0 +1,424 @@
+\documentclass[aspectratio=169]{beamer}
+
+% Theme configuration
+\usetheme{Madrid}
+\usecolortheme{whale}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+% Packages
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+% Graphics path - figures folder in Overleaf
+\graphicspath{{figures/}}
+
+% Code styling
+\lstset{
+    basicstyle=\tiny\ttfamily,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10}
+}
+
+% Title information
+\title{Distributed Machine Learning Pipeline}
+\subtitle{EO Indices Computation with Spark and Dask}
+\author{Gheorghe Eduard Patru \and Cristian Mihoc}
+\institute{West University of Timișoara\\Big Data Applications - Master's Degree}
+\date{January 2026}
+
+\begin{document}
+
+% Title slide
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% Outline
+\begin{frame}{Outline}
+    \tableofcontents
+\end{frame}
+
+% ============================================
+\section{Introduction}
+% ============================================
+
+\begin{frame}{Project Overview}
+    \begin{block}{Objective}
+        Build a \textbf{distributed ML pipeline} that:
+        \begin{itemize}
+            \item Computes Earth Observation (EO) indices from satellite data
+            \item Uses \textbf{Apache Spark} for distributed data processing
+            \item Uses \textbf{Dask} for parallel hyperparameter optimization
+            \item Evaluates multiple classifiers for land cover classification
+        \end{itemize}
+    \end{block}
+    
+    \begin{block}{Technologies}
+        \begin{columns}
+            \column{0.5\textwidth}
+            \begin{itemize}
+                \item Python 3.11
+                \item Apache Spark (PySpark)
+                \item Dask Distributed
+            \end{itemize}
+            \column{0.5\textwidth}
+            \begin{itemize}
+                \item Scikit-learn
+                \item Docker
+                \item Matplotlib / Seaborn
+            \end{itemize}
+        \end{columns}
+    \end{block}
+\end{frame}
+
+% ============================================
+\section{EO Indices}
+% ============================================
+
+\begin{frame}{Earth Observation Indices}
+    \begin{block}{What are EO Indices?}
+        Mathematical combinations of spectral bands that highlight specific land features.
+    \end{block}
+    
+    \vspace{0.3cm}
+    
+    \begin{table}
+        \centering
+        \begin{tabular}{@{}lll@{}}
+            \toprule
+            \textbf{Index} & \textbf{Formula} & \textbf{Purpose} \\
+            \midrule
+            NDWI & $\frac{Green - NIR}{Green + NIR}$ & Water body detection \\[0.3cm]
+            NDMI & $\frac{NIR - SWIR1}{NIR + SWIR1}$ & Moisture content \\[0.3cm]
+            EVI & $2.5 \times \frac{NIR - Red}{NIR + 6 \times Red - 7.5 \times Blue + 1}$ & Vegetation monitoring \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+\begin{frame}{Land Cover Classes}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \begin{block}{4 Target Classes}
+            \begin{enumerate}
+                \item \textbf{Water} - Lakes, rivers, oceans
+                \item \textbf{Vegetation} - Forests, crops, grass
+                \item \textbf{Urban} - Buildings, roads
+                \item \textbf{Bare Soil} - Exposed earth, desert
+            \end{enumerate}
+        \end{block}
+        
+        \column{0.5\textwidth}
+        \begin{block}{Spectral Bands (Sentinel-2)}
+            \begin{itemize}
+                \item Blue (B2)
+                \item Green (B3)
+                \item Red (B4)
+                \item NIR (B8)
+                \item SWIR1 (B11)
+                \item SWIR2 (B12)
+            \end{itemize}
+        \end{block}
+    \end{columns}
+\end{frame}
+
+% ============================================
+\section{Architecture}
+% ============================================
+
+\begin{frame}{Pipeline Architecture}
+    \begin{center}
+        \begin{tikzpicture}[
+            node distance=0.8cm,
+            box/.style={rectangle, draw, rounded corners, minimum width=3cm, minimum height=0.8cm, align=center, fill=blue!20},
+            arrow/.style={->, thick}
+        ]
+            \node[box] (data) {Synthetic Data\\Generator};
+            \node[box, below=of data] (spark) {Apache Spark\\EO Indices};
+            \node[box, below=of spark] (dask) {Dask Distributed\\Hyperparameter Opt.};
+            
+            \node[box, below left=0.6cm and -1cm of dask] (rf) {Random\\Forest};
+            \node[box, below=0.6cm of dask] (gb) {Gradient\\Boosting};
+            \node[box, below right=0.6cm and -1cm of dask] (lr) {Logistic\\Regression};
+            
+            \node[box, below=2cm of dask] (eval) {Evaluation\\Reports};
+            
+            \draw[arrow] (data) -- (spark);
+            \draw[arrow] (spark) -- (dask);
+            \draw[arrow] (dask) -- (rf);
+            \draw[arrow] (dask) -- (gb);
+            \draw[arrow] (dask) -- (lr);
+            \draw[arrow] (rf) -- (eval);
+            \draw[arrow] (gb) -- (eval);
+            \draw[arrow] (lr) -- (eval);
+        \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Spark: Distributed Data Processing}
+    \begin{block}{Why Spark?}
+        \begin{itemize}
+            \item \textbf{Scalability}: Process terabytes of satellite imagery
+            \item \textbf{Speed}: In-memory computation
+            \item \textbf{SQL Interface}: Easy DataFrame operations
+        \end{itemize}
+    \end{block}
+    
+    \begin{block}{Our Use Case}
+        \begin{itemize}
+            \item Convert pandas DataFrame to Spark DataFrame
+            \item Apply EO index calculations in parallel
+            \item Use Spark SQL functions for vectorized operations
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Dask: Parallel Hyperparameter Optimization}
+    \begin{block}{Why Dask?}
+        \begin{itemize}
+            \item \textbf{Task Parallelism}: Run multiple CV folds simultaneously
+            \item \textbf{Lazy Evaluation}: Build task graphs before execution
+            \item \textbf{Flexibility}: Works with scikit-learn models
+        \end{itemize}
+    \end{block}
+    
+    \begin{block}{Our Use Case}
+        \begin{itemize}
+            \item Create delayed tasks for each hyperparameter combination
+            \item Parallel cross-validation across all workers
+            \item Automatic task scheduling and load balancing
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+% ============================================
+\section{Implementation}
+% ============================================
+
+\begin{frame}{Project Structure}
+    \begin{block}{Modular Design}
+        \begin{columns}
+            \column{0.5\textwidth}
+            \begin{itemize}
+                \item \texttt{data\_generator.py}
+                \item \texttt{eo\_indices.py}
+                \item \texttt{spark\_processing.py}
+            \end{itemize}
+            \column{0.5\textwidth}
+            \begin{itemize}
+                \item \texttt{dask\_optimizer.py}
+                \item \texttt{classifiers.py}
+                \item \texttt{evaluation.py}
+            \end{itemize}
+        \end{columns}
+    \end{block}
+    
+    \begin{block}{Docker Deployment}
+        \begin{itemize}
+            \item Single \texttt{docker-compose up} command
+            \item No local dependencies required
+            \item Results mounted to host filesystem
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}[fragile]{EO Indices Implementation}
+    \begin{lstlisting}[language=Python]
+# NDWI = (Green - NIR) / (Green + NIR)
+sdf = sdf.withColumn("NDWI",
+    F.when((F.col("Green") + F.col("NIR")) != 0,
+        (F.col("Green") - F.col("NIR")) / 
+        (F.col("Green") + F.col("NIR"))
+    ).otherwise(0.0)
+)
+
+# EVI = 2.5 * (NIR - Red) / (NIR + 6*Red - 7.5*Blue + 1)
+sdf = sdf.withColumn("EVI",
+    2.5 * (F.col("NIR") - F.col("Red")) / 
+    (F.col("NIR") + 6*F.col("Red") - 7.5*F.col("Blue") + 1)
+)
+    \end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Dask Parallel Optimization}
+    \begin{lstlisting}[language=Python]
+@delayed
+def evaluate_params(classifier_name, params, X, y, cv=3):
+    clf = create_classifier_with_params(classifier_name, params)
+    scores = cross_val_score(clf, X, y, cv=cv)
+    return (params, np.mean(scores))
+
+# Create all task combinations
+tasks = [evaluate_params(clf_name, params, X, y) 
+         for params in param_combinations]
+
+# Execute in parallel
+results = compute(*tasks)
+    \end{lstlisting}
+\end{frame}
+
+% ============================================
+\section{Results}
+% ============================================
+
+\begin{frame}{Model Performance Comparison}
+    \begin{table}
+        \centering
+        \begin{tabular}{@{}lcccc@{}}
+            \toprule
+            \textbf{Model} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
+            \midrule
+            \textbf{Random Forest} & \textbf{0.994} & 0.994 & 0.994 & 0.994 \\
+            SVM & 0.993 & 0.993 & 0.993 & 0.993 \\
+            Gradient Boosting & 0.992 & 0.992 & 0.992 & 0.992 \\
+            Logistic Regression & 0.992 & 0.992 & 0.992 & 0.992 \\
+            \bottomrule
+        \end{tabular}
+        \caption{Performance metrics on test set (10,000 samples)}
+    \end{table}
+    
+    \begin{alertblock}{Best Model}
+        \textbf{Random Forest} achieves 99.4\% accuracy with optimized hyperparameters.
+    \end{alertblock}
+\end{frame}
+
+\begin{frame}{Best Hyperparameters}
+    \begin{table}
+        \centering
+        \small
+        \begin{tabular}{@{}ll@{}}
+            \toprule
+            \textbf{Model} & \textbf{Best Parameters} \\
+            \midrule
+            Random Forest & n\_estimators=100, max\_depth=10, min\_samples\_split=2 \\
+            Gradient Boosting & n\_estimators=100, learning\_rate=0.1, max\_depth=5 \\
+            Logistic Regression & C=10.0, penalty=L2 \\
+            SVM & C=1.0, kernel=RBF, gamma=scale \\
+            \bottomrule
+        \end{tabular}
+        \caption{Optimized hyperparameters found by Dask}
+    \end{table}
+    
+    \begin{block}{Optimization Statistics}
+        \begin{itemize}
+            \item Total optimization time: \textbf{18.91 seconds}
+            \item 4 Dask workers running in parallel
+            \item 21 total hyperparameter combinations evaluated
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Metrics Comparison}
+    \begin{center}
+        \includegraphics[width=0.85\textwidth]{metrics_comparison.png}
+    \end{center}
+    \vspace{-0.3cm}
+    \begin{center}
+        \small{All classifiers achieve $>$99\% accuracy on land cover classification}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Confusion Matrices}
+    \begin{center}
+        \includegraphics[width=0.9\textwidth]{confusion_matrices.png}
+    \end{center}
+    \vspace{-0.3cm}
+    \begin{center}
+        \small{Confusion matrices for all 4 classifiers showing per-class performance}
+    \end{center}
+\end{frame}
+
+% ============================================
+\section{Demo}
+% ============================================
+
+\begin{frame}[fragile]{Running the Pipeline}
+    \begin{block}{With Docker (Recommended)}
+        \begin{lstlisting}[language=bash]
+# Build and run
+docker-compose up --build
+
+# Or use the run script
+./run.sh 10000
+
+# Results in ./outputs/
+        \end{lstlisting}
+    \end{block}
+    
+    \begin{block}{Without Docker}
+        \begin{lstlisting}[language=bash]
+# Setup
+pip install -r requirements.txt
+
+# Run with options
+python main.py -n 10000 --cv-folds 5
+        \end{lstlisting}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Pipeline Execution}
+    \begin{block}{Execution Summary (10,000 samples)}
+        \begin{itemize}
+            \item \textbf{Step 1}: Generate synthetic Sentinel-2 data (4 classes, 6 bands)
+            \item \textbf{Step 2}: Compute EO indices with Spark (NDWI, NDMI, EVI)
+            \item \textbf{Step 3}: Prepare 9 features (6 bands + 3 indices)
+            \item \textbf{Step 4}: Hyperparameter optimization with Dask (4 workers)
+            \item \textbf{Step 5}: Train final models with best parameters
+            \item \textbf{Step 6}: Evaluate on test set (2,000 samples)
+            \item \textbf{Step 7}: Generate reports and visualizations
+        \end{itemize}
+    \end{block}
+    
+    \begin{alertblock}{Total Execution Time}
+        \textbf{35.70 seconds} to process 10,000 samples and train 4 classifiers
+    \end{alertblock}
+\end{frame}
+
+% ============================================
+\section{Conclusion}
+% ============================================
+
+\begin{frame}{Conclusions}
+    \begin{block}{Achievements}
+        \begin{itemize}
+            \item Distributed EO indices computation with Spark 4.1.1
+            \item Parallel hyperparameter optimization with Dask
+            \item Comprehensive evaluation pipeline (99.4\% accuracy)
+            \item Docker containerization for reproducibility
+        \end{itemize}
+    \end{block}
+    
+    \begin{block}{Key Learnings}
+        \begin{itemize}
+            \item Spark excels at \textbf{data-parallel} operations
+            \item Dask is ideal for \textbf{task-parallel} workloads
+            \item Combining both maximizes throughput
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Future Work}
+    \begin{itemize}
+        \item Real Sentinel-2 data integration via API
+        \item Deep learning models (CNN for image patches)
+        \item Multi-node cluster deployment
+        \item Real-time streaming pipeline with Spark Streaming
+    \end{itemize}
+    
+    \vspace{1cm}
+    \centering
+    \Large{\textbf{Thank You!}}
+    
+    \vspace{0.5cm}
+    \normalsize{Questions?}
+    
+    \vspace{0.3cm}
+    \small{Repository: \texttt{github.com/<your-repo>/bda-spark-ml}}
+\end{frame}
+
+\end{document}
