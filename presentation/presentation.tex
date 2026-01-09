@@ -133,29 +133,40 @@
 
 \begin{frame}{Pipeline Architecture}
     \begin{center}
-        \begin{tikzpicture}[
-            node distance=0.8cm,
-            box/.style={rectangle, draw, rounded corners, minimum width=3cm, minimum height=0.8cm, align=center, fill=blue!20},
-            arrow/.style={->, thick}
-        ]
-            \node[box] (data) {Synthetic Data\\Generator};
-            \node[box, below=of data] (spark) {Apache Spark\\EO Indices};
-            \node[box, below=of spark] (dask) {Dask Distributed\\Hyperparameter Opt.};
+        \begin{tikzpicture}[scale=0.85, transform shape]
+            % Define styles
+            \tikzstyle{box} = [rectangle, draw, rounded corners, minimum width=2.5cm, minimum height=0.7cm, align=center, fill=blue!20, font=\small]
+            \tikzstyle{arrow} = [->, thick]
             
-            \node[box, below left=0.6cm and -1cm of dask] (rf) {Random\\Forest};
-            \node[box, below=0.6cm of dask] (gb) {Gradient\\Boosting};
-            \node[box, below right=0.6cm and -1cm of dask] (lr) {Logistic\\Regression};
+            % Top row
+            \node[box] (data) at (0, 4) {Synthetic Data};
             
-            \node[box, below=2cm of dask] (eval) {Evaluation\\Reports};
+            % Second row
+            \node[box] (spark) at (0, 2.5) {Apache Spark};
             
+            % Third row
+            \node[box] (dask) at (0, 1) {Dask Optimizer};
+            
+            % Fourth row - classifiers spread horizontally
+            \node[box] (rf) at (-4, -0.5) {Random Forest};
+            \node[box] (gb) at (-1.3, -0.5) {Grad. Boosting};
+            \node[box] (lr) at (1.3, -0.5) {Log. Regression};
+            \node[box] (svm) at (4, -0.5) {SVM};
+            
+            % Bottom row
+            \node[box] (eval) at (0, -2) {Evaluation};
+            
+            % Arrows
             \draw[arrow] (data) -- (spark);
             \draw[arrow] (spark) -- (dask);
             \draw[arrow] (dask) -- (rf);
             \draw[arrow] (dask) -- (gb);
             \draw[arrow] (dask) -- (lr);
+            \draw[arrow] (dask) -- (svm);
             \draw[arrow] (rf) -- (eval);
             \draw[arrow] (gb) -- (eval);
             \draw[arrow] (lr) -- (eval);
+            \draw[arrow] (svm) -- (eval);
         \end{tikzpicture}
     \end{center}
 \end{frame}
@@ -416,9 +427,6 @@ python main.py -n 10000 --cv-folds 5
     
     \vspace{0.5cm}
     \normalsize{Questions?}
-    
-    \vspace{0.3cm}
-    \small{Repository: \texttt{github.com/<your-repo>/bda-spark-ml}}
 \end{frame}
 
 \end{document}
